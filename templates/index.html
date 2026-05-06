@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STEGO — LSB Detection System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f5f6fa;
+      --surface: #ffffff;
+      --surface2: #f0f1f7;
+      --border: #e2e4ef;
+      --accent: #4f6ef7;
+      --accent-light: #eef1fe;
+      --accent2: #7c3aed;
+      --danger: #e03e5c;
+      --danger-light: #fef0f3;
+      --success: #0ea572;
+      --success-light: #edfaf4;
+      --text: #1a1d2e;
+      --muted: #8b8fa8;
+      --mono: 'DM Mono', monospace;
+      --sans: 'DM Sans', sans-serif;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.05);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 0 32px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo { display: flex; align-items: center; gap: 10px; }
+
+    .logo-icon {
+      width: 34px; height: 34px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .logo-name { font-size: 17px; font-weight: 700; letter-spacing: 3px; }
+    .logo-sub  { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+    .model-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 6px 14px;
+      background: var(--accent-light);
+      color: var(--accent);
+      border-radius: 100px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 40px 0 32px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    .hero-text h1 {
+      font-size: clamp(26px, 3.5vw, 36px);
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+
+    .hero-text h1 em { font-style: normal; color: var(--accent); }
+
+    .hero-text p {
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--muted);
+    }
+
+    .specs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+
+    .spec-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+    }
+
+    .spec-pill strong { color: var(--accent); }
+
+    /* Arch card */
+    .arch-diagram {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .arch-title {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .arch-layers { display: flex; flex-direction: column; gap: 3px; }
+
+    .arch-layer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 6px 10px;
+      background: var(--surface2);
+      border-radius: 6px;
+      border-left: 3px solid transparent;
+    }
+
+    .arch-layer.hl  { border-left-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+    .arch-layer.b1  { border-left-color: #10b981; }
+    .arch-layer.b2  { border-left-color: #6366f1; }
+    .arch-layer.b3  { border-left-color: #f59e0b; }
+    .arch-layer.b4  { border-left-color: #ef4444; }
+    .arch-layer .d  { color: var(--muted); font-size: 10px; }
+
+    /* Section label */
+    .section-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* Drop zone */
+    .upload-section { margin-top: 4px; }
+
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 44px 32px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--surface);
+    }
+
+    .drop-zone:hover, .drop-zone.dragging {
+      border-color: var(--accent);
+      background: var(--accent-light);
+    }
+
+    .drop-icon {
+      width: 48px; height: 48px;
+      background: var(--accent-light);
+      border-radius: 12px;
+      margin: 0 auto 14px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .drop-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+    .drop-subtitle { font-size: 13px; color: var(--muted); }
+    .drop-subtitle strong { color: var(--accent); }
+
+    #file-input { display: none; }
+
+    /* Analysis panel */
+    .analysis-panel {
+      margin-top: 24px;
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      animation: fadeUp 0.35s ease forwards;
+    }
+
+    .analysis-panel.visible { display: grid; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .preview-card, .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .result-card { display: flex; flex-direction: column; }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #d1d5db; }
+    .status-dot.active {
+      background: var(--success);
+      box-shadow: 0 0 0 3px rgba(14,165,114,0.15);
+      animation: blink 2s infinite;
+    }
+
+    @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+    #preview-container {
+      padding: 16px;
+      min-height: 180px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--surface2);
+    }
+
+    #preview-img {
+      max-width: 100%; max-height: 220px;
+      border-radius: 6px; display: none;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.09);
+    }
+
+    .img-meta {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    /* Analyze btn */
+    .analyze-btn {
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      width: calc(100% - 24px);
+      margin: 12px auto 0;
+      padding: 11px;
+      background: var(--accent);
+      border: none; border-radius: 8px;
+      color: #fff;
+      font-family: var(--sans);
+      font-size: 13px; font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .analyze-btn:hover { background: #3a5ae8; }
+    .analyze-btn:active { transform: scale(0.98); }
+    .analyze-btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+
+    /* Verdict area */
+    .verdict-area {
+      flex: 1;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 24px 16px 20px; gap: 12px;
+    }
+
+    .verdict-idle { text-align: center; font-size: 13px; color: var(--muted); line-height: 1.7; }
+    .verdict-idle svg { width: 32px; height: 32px; margin-bottom: 10px; opacity: 0.25; }
+
+    .verdict-loading { display: none; flex-direction: column; align-items: center; gap: 10px; }
+
+    .spinner {
+      width: 32px; height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+    .verdict-result { display: none; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+
+    .verdict-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 16px; border-radius: 100px;
+      font-size: 13px; font-weight: 600; letter-spacing: 0.5px;
+    }
+
+    .verdict-chip.clean { background: var(--success-light); color: var(--success); }
+    .verdict-chip.stego { background: var(--danger-light);  color: var(--danger); }
+
+    .score-display { font-family: var(--mono); font-size: 40px; font-weight: 500; line-height: 1; }
+    .score-display.clean { color: var(--success); }
+    .score-display.stego { color: var(--danger); }
+
+    .score-sub { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 1px; }
+
+    .confidence-wrap { width: 100%; }
+
+    .confidence-header {
+      display: flex; justify-content: space-between;
+      font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 6px;
+    }
+
+    .confidence-bar-bg {
+      height: 6px; background: var(--surface2);
+      border-radius: 99px; overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .confidence-bar-fill { height: 100%; border-radius: 99px; width: 0; transition: width 1s ease; }
+    .confidence-bar-fill.clean { background: linear-gradient(90deg, #34d399, var(--success)); }
+    .confidence-bar-fill.stego { background: linear-gradient(90deg, #f87171, var(--danger)); }
+
+    .verdict-interp { width: 100%; padding: 10px 14px; border-radius: 8px; font-size: 12px; line-height: 1.6; }
+    .verdict-interp.clean { background: var(--success-light); color: #065f46; }
+    .verdict-interp.stego { background: var(--danger-light);  color: #9f1239; }
+
+    /* Log */
+    .log-section { margin-top: 24px; display: none; }
+    .log-section.visible { display: block; }
+
+    .log-window {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 11px; line-height: 1.9;
+      max-height: 148px; overflow-y: auto;
+      box-shadow: var(--shadow);
+    }
+
+    .log-line { display: flex; gap: 12px; }
+    .log-time { color: #cbd5e1; white-space: nowrap; }
+    .log-msg  { color: #64748b; }
+    .log-msg.ok  { color: var(--success); }
+    .log-msg.err { color: var(--danger); }
+
+    /* Reset */
+    .reset-btn {
+      margin-top: 20px;
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 13px; font-weight: 500;
+      padding: 8px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: none;
+    }
+
+    .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .reset-btn.visible { display: inline-block; }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    @media (max-width: 640px) {
+      .hero { grid-template-columns: 1fr; }
+      .analysis-panel { grid-template-columns: 1fr; }
+      .logo-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-name">STEGO</div>
+        <div class="logo-sub">LSB Steganography Detector</div>
+      </div>
+    </div>
+    <div class="model-badge">LSB_ResidualCNN · keras 3.10</div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-text">
+      <h1>Detect hidden data<br/>inside <em>images</em></h1>
+      <p>A 4-block residual CNN that identifies Least Significant Bit steganography — data concealed within pixel values without visibly altering the image.</p>
+      <div class="specs">
+        <div class="spec-pill">Input <strong>128×128 RGB</strong></div>
+        <div class="spec-pill">Output <strong>Sigmoid</strong></div>
+        <div class="spec-pill">Blocks <strong>4 × Residual</strong></div>
+        <div class="spec-pill">Filters <strong>64 → 512</strong></div>
+        <div class="spec-pill">Loss <strong>BinaryCE</strong></div>
+        <div class="spec-pill">Metrics <strong>AUC · Precision · Recall</strong></div>
+      </div>
+    </div>
+
+    <div class="arch-diagram">
+      <div class="arch-title">Model Architecture</div>
+      <div class="arch-layers">
+        <div class="arch-layer hl">INPUT <span class="d">128×128×3</span></div>
+        <div class="arch-layer hl">Stem Conv → BN → ReLU <span class="d">128×128×64</span></div>
+        <div class="arch-layer b1">Block 1 · Residual + Pool <span class="d">64×64×64</span></div>
+        <div class="arch-layer b2">Block 2 · Residual + Proj <span class="d">32×32×128</span></div>
+        <div class="arch-layer b3">Block 3 · Residual + Proj <span class="d">16×16×256</span></div>
+        <div class="arch-layer b4">Block 4 · Residual + Proj <span class="d">8×8×512</span></div>
+        <div class="arch-layer hl">GAP → FC(256) → FC(128) <span class="d">512→128</span></div>
+        <div class="arch-layer hl">Output · Sigmoid <span class="d">1</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="upload-section">
+    <div class="section-label">Upload image</div>
+    <div class="drop-zone" id="drop-zone">
+      <div class="drop-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <div class="drop-title">Drop an image here</div>
+      <div class="drop-subtitle">or <strong>click to browse</strong> &nbsp;·&nbsp; PNG, JPG, BMP, TIFF</div>
+    </div>
+    <input type="file" id="file-input" accept="image/*" />
+  </section>
+
+  <div class="analysis-panel" id="analysis-panel">
+    <div class="preview-card">
+      <div class="card-header">
+        Image Preview
+        <div class="status-dot active"></div>
+      </div>
+      <div id="preview-container">
+        <img id="preview-img" src="" alt="preview" />
+      </div>
+      <div class="img-meta" id="img-meta">—</div>
+    </div>
+
+    <div class="result-card">
+      <div class="card-header">
+        Analysis Result
+        <div class="status-dot" id="result-dot"></div>
+      </div>
+
+      <button class="analyze-btn" id="analyze-btn" disabled>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Run Analysis
+      </button>
+
+      <div class="verdict-area">
+        <div class="verdict-idle" id="verdict-idle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <div>Upload an image and press<br/><strong>Run Analysis</strong> to begin.</div>
+        </div>
+
+        <div class="verdict-loading" id="verdict-loading">
+          <div class="spinner"></div>
+          <div class="loading-text" id="loading-text">Initialising…</div>
+        </div>
+
+        <div class="verdict-result" id="verdict-result">
+          <div class="verdict-chip" id="verdict-chip">—</div>
+          <div class="score-display" id="score-display">—</div>
+          <div class="score-sub">sigmoid confidence</div>
+          <div class="confidence-wrap">
+            <div class="confidence-header">
+              <span>Stego probability</span>
+              <span id="conf-pct">0%</span>
+            </div>
+            <div class="confidence-bar-bg">
+              <div class="confidence-bar-fill" id="conf-bar"></div>
+            </div>
+          </div>
+          <div class="verdict-interp" id="verdict-interp">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="log-section" id="log-section">
+    <div class="section-label">Processing log</div>
+    <div class="log-window" id="log-window"></div>
+  </div>
+
+  <button class="reset-btn" id="reset-btn">↺ Analyse another image</button>
+
+</div>
+<script>
+  const dropZone      = document.getElementById('drop-zone');
+  const fileInput     = document.getElementById('file-input');
+  const panel         = document.getElementById('analysis-panel');
+  const previewImg    = document.getElementById('preview-img');
+  const imgMeta       = document.getElementById('img-meta');
+  const analyzeBtn    = document.getElementById('analyze-btn');
+  const resultDot     = document.getElementById('result-dot');
+  const verdictIdle   = document.getElementById('verdict-idle');
+  const verdictLoad   = document.getElementById('verdict-loading');
+  const verdictRes    = document.getElementById('verdict-result');
+  const verdictChip   = document.getElementById('verdict-chip');
+  const scoreDisp     = document.getElementById('score-display');
+  const confBar       = document.getElementById('conf-bar');
+  const confPct       = document.getElementById('conf-pct');
+  const verdictInterp = document.getElementById('verdict-interp');
+  const logSection    = document.getElementById('log-section');
+  const logWindow     = document.getElementById('log-window');
+  const loadingText   = document.getElementById('loading-text');
+  const resetBtn      = document.getElementById('reset-btn');
+
+  let currentFile = null;
+
+  dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragging'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragging'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault(); dropZone.classList.remove('dragging');
+    const f = e.dataTransfer.files[0];
+    if (f && f.type.startsWith('image/')) loadFile(f);
+  });
+  fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); });
+
+  function loadFile(file) {
+    currentFile = file;
+    previewImg.src = URL.createObjectURL(file);
+    previewImg.style.display = 'block';
+    previewImg.onload = () => {
+      imgMeta.textContent = `${file.name}  ·  ${previewImg.naturalWidth}×${previewImg.naturalHeight}  ·  ${(file.size/1024).toFixed(1)} KB`;
+      panel.classList.add('visible');
+      analyzeBtn.disabled = false;
+      verdictRes.style.display = 'none';
+      verdictIdle.style.display = 'block';
+      verdictLoad.style.display = 'none';
+      resetBtn.classList.remove('visible');
+      logSection.classList.remove('visible');
+      logWindow.innerHTML = '';
+      resultDot.className = 'status-dot';
+    };
+  }
+
+  analyzeBtn.addEventListener('click', runAnalysis);
+
+  function log(msg, type = '') {
+    const n = new Date();
+    const ts = `${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}.${String(n.getMilliseconds()).padStart(3,'0')}`;
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    line.innerHTML = `<span class="log-time">[${ts}]</span><span class="log-msg ${type}">${msg}</span>`;
+    logWindow.appendChild(line);
+    logWindow.scrollTop = logWindow.scrollHeight;
+  }
+
+  function pad(n) { return String(n).padStart(2,'0'); }
+  function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  const API_URL = '/predict';   // FastAPI backend endpoint
+
+  async function runAnalysis() {
+    if (!currentFile) return;
+    analyzeBtn.disabled = true;
+    verdictIdle.style.display = 'none';
+    verdictLoad.style.display = 'flex';
+    verdictLoad.style.flexDirection = 'column';
+    verdictLoad.style.alignItems = 'center';
+    verdictRes.style.display = 'none';
+    logSection.classList.add('visible');
+    logWindow.innerHTML = '';
+
+    log(`File: ${currentFile.name}  (${(currentFile.size/1024).toFixed(1)} KB)`);
+    log('Sending image to LSB_ResidualCNN backend…');
+    loadingText.textContent = 'Running model inference…';
+
+    try {
+      // ── POST image to FastAPI ──
+      const formData = new FormData();
+      formData.append('file', currentFile);
+
+      log('POST /predict …');
+      const res = await fetch(API_URL, { method: 'POST', body: formData });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: res.statusText }));
+        throw new Error(err.detail || `HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      // data = { score, label, confidence, message }
+
+      log(`Response received ✓`, 'ok');
+      log(`Sigmoid output : ${data.score.toFixed(6)}`, 'ok');
+      log(`Prediction     : ${data.label === 'STEGO' ? '⚠ ' : '✓ '}${data.label}`,
+          data.label === 'STEGO' ? 'err' : 'ok');
+
+      // ── Render result ──
+      const isStego = data.label === 'STEGO';
+      const pct     = (data.score * 100).toFixed(1);
+
+      verdictLoad.style.display = 'none';
+      verdictRes.style.display  = 'flex';
+      resultDot.className = 'status-dot active';
+
+      scoreDisp.textContent = data.score.toFixed(4);
+      scoreDisp.className   = 'score-display ' + (isStego ? 'stego' : 'clean');
+
+      verdictChip.textContent = isStego ? '⚠ Stego Detected' : '✓ Clean Image';
+      verdictChip.className   = 'verdict-chip ' + (isStego ? 'stego' : 'clean');
+
+      confPct.textContent   = pct + '%';
+      confBar.style.width   = pct + '%';
+      confBar.className     = 'confidence-bar-fill ' + (isStego ? 'stego' : 'clean');
+
+      verdictInterp.className   = 'verdict-interp ' + (isStego ? 'stego' : 'clean');
+      verdictInterp.textContent = data.message;
+
+      resetBtn.classList.add('visible');
+
+    } catch (err) {
+      log(`Error: ${err.message}`, 'err');
+      verdictLoad.style.display = 'none';
+      verdictIdle.style.display = 'block';
+      verdictIdle.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <div style="color:var(--danger)"><strong>Request failed</strong><br/><span style="font-size:12px">${err.message}</span></div>`;
+      analyzeBtn.disabled = false;
+    }
+  }
+
+  resetBtn.addEventListener('click', () => {
+    currentFile = null; fileInput.value = '';
+    previewImg.style.display = 'none'; previewImg.src = '';
+    panel.classList.remove('visible');
+    logSection.classList.remove('visible'); logWindow.innerHTML = '';
+    resetBtn.classList.remove('visible');
+    analyzeBtn.disabled = true;
+    verdictRes.style.display = 'none';
+    verdictLoad.style.display = 'none';
+    verdictIdle.style.display = 'block';
+    resultDot.className = 'status-dot';
+  });
+</script>
+</body>
+</html>
